@@ -463,7 +463,8 @@ function Community({ d, login }) {
                 ? "Write a message…"
                 : "Sign in to chat"
           }
-          onFocus={() => {
+          readOnly={!ask && !user}
+          onClick={() => {
             if (!ask && !user) login();
           }}
         />
