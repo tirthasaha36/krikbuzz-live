@@ -28,7 +28,7 @@ Open [localhost:3000](http://localhost:3000). For hot reload, keep the API runni
 
 ### AI configuration
 
-Copy `.env.example` to `.env` and set `AI_KEY` to a Groq key. Restart the process. The default model is `llama-3.1-8b-instant`. Override `AI_URL` and `AI_MODEL` together to use another compatible chat completions endpoint. Keys stay server-side. With AI enabled, the provider receives delivery facts, submitted questions and chat text for moderation. Avoid personal information in chat.
+Copy `.env.example` to `.env` and set `AI_KEY` to a Groq key. Restart the process. The default model is `openai/gpt-oss-20b`. Override `AI_URL` and `AI_MODEL` together to use another compatible chat completions endpoint. Keys stay server-side. With AI enabled, the provider receives delivery facts, submitted questions and chat text for moderation. Avoid personal information in chat.
 
 With no key, provider failure or invalid output, commentary uses delivery-specific templates, questions use local matching and moderation uses a local abuse filter. The footer reports configuration. A configured provider can still hit its limits. The local filter has limited language coverage.
 

@@ -8,14 +8,17 @@ async function generate(task, input, options, fallback, validate) {
     const res = await fetch(endpoint(), {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + env.AI_KEY,
+        Authorization: "Bearer " + env.AI_KEY.trim(),
         "Content-Type": "application/json",
       },
       signal: AbortSignal.timeout(3500),
       body: JSON.stringify({
-        model: env.AI_MODEL || "llama-3.1-8b-instant",
+        model: env.AI_MODEL || "openai/gpt-oss-20b",
+        ...((env.AI_MODEL || "openai/gpt-oss-20b").startsWith("openai/gpt-oss-")
+          ? { reasoning_effort: "low" }
+          : {}),
         temperature: 0,
-        max_tokens: 64,
+        max_tokens: 512,
         messages: [
           {
             role: "system",
@@ -134,11 +137,15 @@ export async function blocked(text) {
   )
     return true;
   return (
-    (await choose(
-      "Moderate cricket chat. Block abuse, harassment, threats, slurs or profanity in any language.",
+    (await generate(
+      "You are a cricket fan chat moderator. Return the single word BLOCK for personal attacks, insults, harassment, threats, slurs or profanity in any language. Otherwise return ALLOW. Always output the decision.",
       text,
       ["allow", "block"],
       "allow",
+      (value) =>
+        ({ BLOCK: "block", ALLOW: "allow", 1: "block", 0: "allow" })[
+          value.toUpperCase()
+        ],
     )) === "block"
   );
 }
