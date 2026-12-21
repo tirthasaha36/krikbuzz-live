@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 import { scrypt, randomBytes, createHash, timingSafeEqual } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { once } from "node:events";
-import { store } from "./postgres.js";
+import { store, period } from "./postgres.js";
 import { market, buckets, teams } from "./game.js";
 import * as ai from "./ai.js";
 
@@ -15,7 +15,7 @@ const fail = (res, status, error) => res.status(status).json({ error });
 const cursor = (s) => /^\d+$/.test(s) && Number.isSafeInteger(+s);
 
 export function cloud(pool) {
-  const { query, advance, read, enrich, limit } = store(pool);
+  const { query, advance, read, enrich, limit, latestLine } = store(pool);
   const app = express(),
     server = createServer(app),
     hub = new WebSocketServer({ server, maxPayload: 1024 });
@@ -34,9 +34,13 @@ export function cloud(pool) {
       )
     ).reverse();
   let inflight;
+  let cached;
   async function sync(force = false, pick = null) {
     if (!force && !pick && inflight) return inflight;
+    if (!force && !pick && cached && Date.now() < cached.last.at + period)
+      return cached;
     const work = advance(force, pick).then((r) => {
+      if (!cached || r.last.seq >= cached.last.seq) cached = r;
       enrich(r).catch((e) => console.error(e.message));
       return r;
     });
@@ -275,20 +279,29 @@ export function cloud(pool) {
             broadcast(recap);
             lastRecap = recap.seq;
           }
-        } else if (ai.configured()) {
-          const [e] = await read(last.seq - 1, last.seq);
-          if (e && previousLine !== e.commentary) {
-            previousLine = e.commentary;
+        } else if (ai.configured() && previousLine === last.commentary) {
+          const line = await latestLine(last.seq);
+          if (line && previousLine !== line) {
+            previousLine = line;
             broadcast({
               type: "commentary",
-              seq: e.seq,
-              commentary: e.commentary,
+              seq: last.seq,
+              commentary: line,
             });
           }
         }
         if (!audience.some((c) => c.seen < last.seq))
           await new Promise((r) =>
-            setTimeout(r, Math.max(25, 380 - (Date.now() - before))),
+            setTimeout(
+              r,
+              Math.max(
+                25,
+                Math.min(
+                  380 - (Date.now() - before),
+                  last.at + period - Date.now() + 5,
+                ),
+              ),
+            ),
           );
       }
     } catch (e) {

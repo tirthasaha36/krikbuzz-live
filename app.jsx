@@ -18,7 +18,6 @@ import {
   LockKeyhole,
   Users,
   ChevronRight,
-  Clock3,
 } from "lucide-react";
 import "@fontsource-variable/inter";
 import "@fontsource/barlow-condensed/700.css";
@@ -292,6 +291,14 @@ function Predict({ d, set, login }) {
       (p) =>
         p.round === m.round && p.innings === m.innings && p.over === m.over,
     );
+  const settled = d.predictions.find((p) => p.points != null);
+  const active = d.predictions.find(
+    (p) =>
+      p.points == null &&
+      p !== pick &&
+      p.round === d.score.round &&
+      p.innings === d.score.innings,
+  );
   async function vote(bucket) {
     if (!user) return login();
     wait(true);
@@ -341,6 +348,17 @@ function Predict({ d, set, login }) {
         </>
       ) : (
         <p>Predictions reopen next innings.</p>
+      )}
+      {active && (
+        <p role="status">
+          Over {active.over} in play · Your pick {active.bucket}
+        </p>
+      )}
+      {settled && (
+        <p role="status">
+          Over {settled.over} · You picked {settled.bucket} · +{settled.points}{" "}
+          pts
+        </p>
       )}
       {err && <p role="alert">{err}</p>}
     </section>

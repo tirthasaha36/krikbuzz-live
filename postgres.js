@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS kb_limits(key text PRIMARY KEY, times bigint[]);
 CREATE TABLE IF NOT EXISTS kb_summary(seq int PRIMARY KEY, body jsonb);
 `;
 const size = 128;
-const period = 2600;
+export const period = 2600;
 const page = (seq) => Math.floor((seq - 1) / size);
 const json = JSON.stringify;
 export function store(pool) {
@@ -169,5 +169,12 @@ export function store(pool) {
     );
     return row.count > n;
   }
-  return { query, advance, read, enrich, limit };
+  async function latestLine(seq) {
+    const [row] = await query(
+      "SELECT items->($1::int)->>2 AS line FROM kb_pages WHERE id=$2",
+      [(seq - 1) % size, page(seq)],
+    );
+    return row?.line;
+  }
+  return { query, advance, read, enrich, limit, latestLine };
 }

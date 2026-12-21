@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { market } from "./game";
+import { market, points } from "./game";
 export const read = (k) => JSON.parse(localStorage.getItem(k) || "null");
 export async function api(path, data) {
   const token = read("session")?.token;
@@ -99,9 +99,21 @@ export function useLive() {
               score: e.score,
               market: market(e.score),
               balls: [...p.balls.slice(-31), e],
+              predictions: p.predictions.map((pick) =>
+                (e.endOver || e.score.done) &&
+                pick.round === e.round &&
+                pick.innings === e.innings &&
+                pick.over === e.over
+                  ? { ...pick, points: points(pick.bucket, e.overRuns) }
+                  : pick,
+              ),
             }));
           } else if (e.type === "chat")
-            set((p) => ({ ...p, chat: [...p.chat.slice(-49), e] }));
+            set((p) =>
+              p.chat.some((m) => m.id === e.id)
+                ? p
+                : { ...p, chat: [...p.chat.slice(-49), e] },
+            );
           else if (e.type === "commentary")
             set((p) => ({
               ...p,
