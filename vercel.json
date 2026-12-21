@@ -1,0 +1,11 @@
+{
+  "framework": "vite",
+  "regions": ["sin1"],
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "functions": { "api/server.js": { "maxDuration": 300 } },
+  "rewrites": [
+    { "source": "/ws", "destination": "/api/server" },
+    { "source": "/api/:path*", "destination": "/api/server?route=:path*" }
+  ]
+}

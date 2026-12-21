@@ -1,10 +1,11 @@
 const env = process.env;
-export const configured = () =>
-  Boolean(env.AI_URL && env.AI_MODEL && env.AI_KEY);
+const endpoint = () =>
+  env.AI_URL || "https://api.groq.com/openai/v1/chat/completions";
+export const configured = () => Boolean(env.AI_KEY);
 async function generate(task, input, options, fallback, validate) {
   if (!configured()) return fallback;
   try {
-    const res = await fetch(env.AI_URL, {
+    const res = await fetch(endpoint(), {
       method: "POST",
       headers: {
         Authorization: "Bearer " + env.AI_KEY,
@@ -12,7 +13,7 @@ async function generate(task, input, options, fallback, validate) {
       },
       signal: AbortSignal.timeout(3500),
       body: JSON.stringify({
-        model: env.AI_MODEL,
+        model: env.AI_MODEL || "llama-3.1-8b-instant",
         temperature: 0,
         max_tokens: 64,
         messages: [
